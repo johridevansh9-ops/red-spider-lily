@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Red Spider Lily</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020204;color:#fff;font-family:Georgia,serif}
+  body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 55%,#16070d 0%,#070509 38%,#020204 75%)}
+  .scene{position:relative;width:min(100vw,760px);height:min(100vh,900px);display:grid;place-items:center}
+  canvas{width:100%;height:100%;display:block}
+  .caption{position:absolute;bottom:8%;left:0;right:0;text-align:center;letter-spacing:.34em;text-transform:uppercase;font:10px/1.5 Arial,sans-serif;color:#b88a9a;opacity:.72}
+  .hint{position:absolute;top:5%;left:0;right:0;text-align:center;font:9px Arial,sans-serif;letter-spacing:.25em;color:#876875;opacity:.55}
+  @media(prefers-reduced-motion:reduce){.hint:after{content:" · animation reduced"}}
+</style>
+</head>
+<body>
+<div class="scene">
+  <div class="hint">A SINGLE FLOWER · RED SPIDER LILY</div>
+  <canvas id="flower"></canvas>
+  <div class="caption">Lycoris radiata</div>
+</div>
+<script>
+const canvas=document.getElementById('flower'),ctx=canvas.getContext('2d');
+let W,H,dpr, start=performance.now();
+function resize(){
+  const r=canvas.getBoundingClientRect(); dpr=Math.min(devicePixelRatio||1,2);
+  W=r.width;H=r.height;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+new ResizeObserver(resize).observe(canvas);resize();
+const mix=(a,b,t)=>a+(b-a)*t;
+function pathPetal(x,y,angle,len,width,t,phase){
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+  const sway=Math.sin(t*.0014+phase)*.045;
+  ctx.rotate(sway);
+  const grad=ctx.createLinearGradient(0,-len,0,0);
+  grad.addColorStop(0,'#ff9caf');grad.addColorStop(.28,'#ed315f');grad.addColorStop(.72,'#a90d3d');grad.addColorStop(1,'#4c0925');
+  ctx.fillStyle=grad;ctx.strokeStyle='rgba(255,157,181,.45)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(0,0);
+  ctx.bezierCurveTo(-width*.15,-len*.28,-width*.85,-len*.72,-width*.05,-len);
+  ctx.bezierCurveTo(width*.5,-len*.8,width*.55,-len*.3,0,0);ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+function draw(now){
+  const t=now-start;ctx.clearRect(0,0,W,H);
+  const cx=W/2, baseY=H*.76, scale=Math.min(W/430,H/650);
+  ctx.save();ctx.translate(cx,baseY);ctx.scale(scale,scale);
+  // soft halo
+  const halo=ctx.createRadialGradient(0,-250,10,0,-250,230);
+  halo.addColorStop(0,'rgba(176,20,65,.17)');halo.addColorStop(1,'rgba(80,0,30,0)');
+  ctx.fillStyle=halo;ctx.beginPath();ctx.arc(0,-250,230,0,Math.PI*2);ctx.fill();
+  // slender curved stems
+  ctx.lineCap='round';
+  const sway=Math.sin(t*.001)*5;
+  for(let i=-1;i<=1;i++){
+    ctx.strokeStyle=i===0?'#39754b':'#28553c';ctx.lineWidth=i===0?5:3;
+    ctx.beginPath();ctx.moveTo(i*3,0);ctx.bezierCurveTo(i*12,-95+sway,i*28,-180+sway,i*22,-286);ctx.stroke();
+  }
+  // narrow leaves
+  for(let i=0;i<2;i++){
+    ctx.save();ctx.translate(0,-15);ctx.rotate(i===0?-.55:.55);
+    const g=ctx.createLinearGradient(0,0,0,-150);g.addColorStop(0,'#163d2c');g.addColorStop(.5,'#3f8952');g.addColorStop(1,'#163d2c');
+    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-18,-82,0,-155);ctx.quadraticCurveTo(14,-86,0,0);ctx.fill();ctx.restore();
+  }
+  // flower head: curling red petals radiating outward
+  const headY=-300;
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3 + .1;
+    pathPetal(0,headY,a,104+(i%2)*13,36,t,i*1.7);
+  }
+  // curved filaments and bright anthers
+  for(let i=0;i<22;i++){
+    const a=i*2.399;
+    const len=88+(i%5)*13;
+    const sx=Math.cos(a)*4, sy=headY+Math.sin(a)*4;
+    const ex=Math.cos(a)*len, ey=headY+Math.sin(a)*len-15;
+    const bend=Math.sin(t*.001+i)*5;
+    ctx.strokeStyle=i%3===0?'#ff6685':'#d91e50';ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo(ex*.48+bend,ey-25,ex,ey);ctx.stroke();
+    ctx.fillStyle=i%3===0?'#ffd1a1':'#ffb3a0';
+    ctx.beginPath();ctx.ellipse(ex,ey,4.2,2.5,Math.atan2(ey-sy,ex-sx),0,Math.PI*2);ctx.fill();
+  }
+  // central glow and pollen points
+  const core=ctx.createRadialGradient(0,headY,1,0,headY,35);
+  core.addColorStop(0,'#ffb4a2');core.addColorStop(.35,'#d72a54');core.addColorStop(1,'rgba(110,0,35,0)');
+  ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,headY,35,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
